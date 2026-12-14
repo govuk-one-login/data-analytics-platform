@@ -87,8 +87,9 @@ async function pollForData(
 
   while (Date.now() - startTime < maxWaitTimeMs) {
     const foundEventIds = await checkEventsInTable(eventIds, database, tableName);
+    const missingEventIds = eventIds.filter(id => !foundEventIds.includes(id));
 
-    if (foundEventIds.length === eventIds.length) {
+    if (missingEventIds.length === 0) {
       return;
     }
 
@@ -115,7 +116,8 @@ async function checkEventsInTable(eventIds: string[], database: string, tableNam
       .map(row => row.Data?.[0]?.VarCharValue)
       .filter((v): v is string => Boolean(v));
     return foundIds;
-  } catch {
+  } catch (error) {
+    console.log(`⚠️  Athena query failed during stage layer poll, will retry: ${(error as Error).message}`);
     return [];
   }
 }

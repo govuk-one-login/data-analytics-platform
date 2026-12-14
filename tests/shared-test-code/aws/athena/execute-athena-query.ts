@@ -20,7 +20,7 @@ export const executeAthenaQuery = async (query: string, database: string, maxWai
       lastError = error as Error;
       if (attempt < maxRetries && lastError.message.includes('timeout')) {
         const backoffMs = 2000 * attempt;
-        console.log(`Athena query timeout on attempt ${attempt}/${maxRetries}, retrying in ${backoffMs}ms...`);
+        console.log(`Athena query timeout on attempt ${attempt}/${maxRetries}, retrying in ${backoffMs}ms... (${lastError.message})`);
         await new Promise(resolve => setTimeout(resolve, backoffMs));
       }
     }
