@@ -50,22 +50,30 @@ export default async function globalSetup() {
 
     console.log('⏳ Now polling for events in raw layer (up to 15 mins)...');
     await pollForRawLayerData(eventIds, { maxWaitTimeMs: 15 * 60 * 1000, pollIntervalMs: 10000 });
-    console.log(`✅ Raw layer: found after ${Math.round((Date.now() - rawPollStart) / 1000)}s (elapsed total: ${Math.round((Date.now() - setupStartTime) / 1000)}s)`);
+    console.log(
+      `✅ Raw layer: found after ${Math.round((Date.now() - rawPollStart) / 1000)}s (elapsed total: ${Math.round((Date.now() - setupStartTime) / 1000)}s)`,
+    );
 
     const rawToStageStepFunction = getE2ETestEnv('RAW_TO_STAGE_STEP_FUNCTION');
     const stepFunctionStart = Date.now();
     await executeStepFunction(rawToStageStepFunction, undefined, 'event-onboarding-e2e', 25 * 60 * 1000);
-    console.log(`✅ Step function: completed in ${Math.round((Date.now() - stepFunctionStart) / 1000)}s (elapsed total: ${Math.round((Date.now() - setupStartTime) / 1000)}s)`);
+    console.log(
+      `✅ Step function: completed in ${Math.round((Date.now() - stepFunctionStart) / 1000)}s (elapsed total: ${Math.round((Date.now() - setupStartTime) / 1000)}s)`,
+    );
 
     const stagePollStart = Date.now();
     console.log('⏳ Waiting 30s before polling stage layer (Athena metadata cache refresh)...');
     await new Promise(resolve => setTimeout(resolve, 30000));
     await pollForStageLayerData(eventIds, { maxWaitTimeMs: 10 * 60 * 1000, pollIntervalMs: 10000 });
-    console.log(`✅ Stage layer: found after ${Math.round((Date.now() - stagePollStart) / 1000)}s (elapsed total: ${Math.round((Date.now() - setupStartTime) / 1000)}s)`);
+    console.log(
+      `✅ Stage layer: found after ${Math.round((Date.now() - stagePollStart) / 1000)}s (elapsed total: ${Math.round((Date.now() - setupStartTime) / 1000)}s)`,
+    );
 
     const redshiftPollStart = Date.now();
     await pollForFactJourneyData(eventIds, { maxWaitTimeMs: 5 * 60 * 1000, pollIntervalMs: 5000 });
-    console.log(`✅ Redshift fact table: found after ${Math.round((Date.now() - redshiftPollStart) / 1000)}s (elapsed total: ${Math.round((Date.now() - setupStartTime) / 1000)}s)`);
+    console.log(
+      `✅ Redshift fact table: found after ${Math.round((Date.now() - redshiftPollStart) / 1000)}s (elapsed total: ${Math.round((Date.now() - setupStartTime) / 1000)}s)`,
+    );
 
     // Store data for tests via tmp file (globalSetup runs in a separate context in vitest 4)
     writeFileSync(join(tmpdir(), 'dap-event-onboarding-setup.json'), JSON.stringify({ sentEvents, expectedDate }));

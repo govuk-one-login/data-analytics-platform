@@ -105,11 +105,15 @@ async function pollForData(
     const missingEventIds = eventIds.filter(id => !foundEventIds.includes(id));
 
     if (missingEventIds.length === 0) {
-      console.log(`⏳ [${layerName}] attempt ${attempt} (${elapsed}s elapsed): ${eventIds.length}/${eventIds.length} found`);
+      console.log(
+        `⏳ [${layerName}] attempt ${attempt} (${elapsed}s elapsed): ${eventIds.length}/${eventIds.length} found`,
+      );
       return;
     }
 
-    console.log(`⏳ [${layerName}] attempt ${attempt} (${elapsed}s elapsed): ${foundEventIds.length}/${eventIds.length} found, missing: ${missingEventIds.join(', ')}`);
+    console.log(
+      `⏳ [${layerName}] attempt ${attempt} (${elapsed}s elapsed): ${foundEventIds.length}/${eventIds.length} found, missing: ${missingEventIds.join(', ')}`,
+    );
     await new Promise(resolve => setTimeout(resolve, pollIntervalMs));
   }
 
