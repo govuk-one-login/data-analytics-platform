@@ -1,0 +1,61 @@
+name: Notify Slack on workflow failure
+
+# Single place that reports failures for every top-level workflow in this repo.
+# If a new workflow is added, add its `name` to the list below.
+# Note: `workflow_run` workflows only run from the version of this file on the
+# default branch, so this takes effect once merged to main.
+on:
+  workflow_run:
+    workflows:
+      - 'SonarCloud Code Analysis'
+      - 'Deploy to an AWS environment'
+      - 'Deploy to the build environment'
+      - '✳️ Deploy to the dev environment'
+      - '✳️ Deploy to the production preview environment'
+      - 'Ensure SHA pinned actions'
+      - '✳️ Export analysis from Quicksight'
+      - '✳️ Import analysis to Quicksight'
+      - '✳️ Run flyway command on redshift'
+      - 'SAM deploy'
+      - '✳️ Test and validate iac and lambdas'
+      - '✳️ Upload Athena files to S3'
+      - '✳️ Upload Flyway files to S3'
+      - 'Upload testing image to ECR'
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  notify:
+    name: Notify Slack
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send failure notification to Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          TRIGGERED_BY: ${{ github.event.workflow_run.triggering_actor.login || github.event.workflow_run.actor.login || github.event.workflow_run.head_commit.author.name || 'unknown' }}
+        run: |
+          if [ "$BRANCH" = "$DEFAULT_BRANCH" ]; then
+            branch_type="MAIN BRANCH"
+          else
+            branch_type="Feature branch"
+          fi
+          payload=$(jq -n \
+            --arg workflow_name "$WORKFLOW_NAME" \
+            --arg repository "$REPOSITORY" \
+            --arg branch "$BRANCH" \
+            --arg branch_type "$branch_type" \
+            --arg run_url "$RUN_URL" \
+            --arg triggered_by "$TRIGGERED_BY" \
+            '{workflow_name: $workflow_name, repository: $repository, branch: $branch, branch_type: $branch_type, run_url: $run_url, triggered_by: $triggered_by}')
+          curl --fail --silent --show-error -X POST \
+            -H 'Content-type: application/json' \
+            --data "$payload" \
+            "$SLACK_WEBHOOK_URL"
